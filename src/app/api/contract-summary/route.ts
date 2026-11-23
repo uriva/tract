@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { init } from "@instantdb/admin";
-import { geminiGenText, injectGeminiToken } from "@jsr/uri__ai-utils";
+import { geminiGenText, injectGeminiToken } from "@uriv/chaff";
 import schema from "../../../../instant.schema";
 
 const APP_ID = process.env.NEXT_PUBLIC_INSTANT_APP_ID?.trim()!;

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { geminiGenText, injectGeminiToken } from "@jsr/uri__ai-utils";
+import { geminiGenText, injectGeminiToken } from "@uriv/chaff";
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 
