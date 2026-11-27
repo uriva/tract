@@ -29,5 +29,6 @@ jobs:
         run: |
           npx instant-cli push all -y -a "$INSTANT_APP_ID" -t "$INSTANT_ADMIN_TOKEN"
         env:
+          INSTANT_CLI_API_URI: https://api.instantdb.uriv.me
           INSTANT_APP_ID: ${{ secrets.NEXT_PUBLIC_INSTANT_APP_ID }}
           INSTANT_ADMIN_TOKEN: ${{ secrets.INSTANT_ADMIN_TOKEN }}

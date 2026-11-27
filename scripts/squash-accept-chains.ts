@@ -38,7 +38,12 @@ if (!APP_ID || !ADMIN_TOKEN) {
 
 const APPLY = process.argv.includes("--apply");
 
-const db = init({ appId: APP_ID, adminToken: ADMIN_TOKEN, schema });
+const db = init({
+  appId: APP_ID,
+  adminToken: ADMIN_TOKEN,
+  schema,
+  apiURI: "https://api.instantdb.uriv.me",
+});
 
 // --- copied from src/lib/utils.ts (keep in sync) ---
 function normalizeMarkdown(text: string): string {

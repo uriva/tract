@@ -34,7 +34,11 @@ if (!APP_ID || !ADMIN_TOKEN) {
 
 const APPLY = process.argv.includes("--apply");
 
-const db = init({ appId: APP_ID, adminToken: ADMIN_TOKEN });
+const db = init({
+  appId: APP_ID,
+  adminToken: ADMIN_TOKEN,
+  apiURI: "https://api.instantdb.uriv.me",
+});
 
 async function main() {
   const res = await db.query({

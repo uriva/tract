@@ -8,6 +8,7 @@ export const adminDb = init({
   appId: APP_ID,
   adminToken: ADMIN_TOKEN,
   schema,
+  apiURI: "https://api.instantdb.uriv.me",
 });
 
 /** prompt2bot API gateway. All calls are POST { endpoint, payload }. */
