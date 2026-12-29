@@ -1,7 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-// Mock env before importing route
+// Mock env and auth before importing route
 vi.stubEnv("GEMINI_API_KEY", "test-key");
+
+const verifyRequestUserMock = vi.fn<
+  () => Promise<{ id: string; email?: string | null } | null>
+>(async () => ({
+  id: "user-1",
+  email: "tester@example.com",
+}));
+vi.mock("../../../lib/tract-agent/config", () => ({
+  verifyRequestUser: verifyRequestUserMock,
+}));
 
 const { POST } = await import("./route");
 
@@ -26,6 +36,19 @@ function emptyGeminiResponse() {
 describe("commit-message route", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    verifyRequestUserMock.mockResolvedValue({
+      id: "user-1",
+      email: "tester@example.com",
+    });
+  });
+
+  it("rejects unauthenticated requests with 401", async () => {
+    verifyRequestUserMock.mockResolvedValueOnce(null);
+    const res = await POST(makeRequest({
+      oldContent: "old",
+      newContent: "new",
+    }) as any);
+    expect(res.status).toBe(401);
   });
 
   it("returns generated message for normal diff", async () => {

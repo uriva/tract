@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { callPrompt2bot, prompt2botSecret } from "@/lib/tract-agent/config";
 import { remoteToolDescriptors } from "@/lib/tract-agent/tools";
@@ -23,7 +24,9 @@ export async function POST(req: NextRequest) {
 
   const auth = req.headers.get("authorization") ?? "";
   const provided = auth.replace(/^Bearer\s+/i, "");
-  if (provided !== secret) {
+  const a = Buffer.from(provided);
+  const b = Buffer.from(secret);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

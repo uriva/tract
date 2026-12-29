@@ -13,16 +13,17 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   // On login, claim any participant records matching this user's email
   // and seed an example contract if they don't have one
   useEffect(() => {
-    if (!user?.id || claimedRef.current) return;
+    if (!user?.id || !user.refresh_token || claimedRef.current) return;
     claimedRef.current = true;
-    const headers = { "Content-Type": "application/json" };
+    const headers = {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${user.refresh_token}`,
+    };
     // Claim participant records (only meaningful for email users)
     if (user.email) {
-      const body = JSON.stringify({ userId: user.id, email: user.email });
       fetch("/api/claim-participant", {
         method: "POST",
         headers,
-        body,
       }).catch(() => {});
     }
     // Identify user in PostHog
@@ -33,9 +34,8 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     fetch("/api/seed-example", {
       method: "POST",
       headers,
-      body: JSON.stringify({ userId: user.id, email: user.email ?? "" }),
     }).catch(() => {});
-  }, [user?.id, user?.email]);
+  }, [user?.id, user?.email, user?.refresh_token]);
 
   if (isLoading) {
     return (

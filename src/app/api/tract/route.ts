@@ -4,6 +4,7 @@ import {
   adminDb,
   dialogConversationId,
   prompt2botSecret,
+  verifyRequestUser,
 } from "@/lib/tract-agent/config";
 
 /**
@@ -13,6 +14,12 @@ import {
  * them for review — it never edits their version directly.
  */
 export async function POST(req: NextRequest) {
+  const authUser = await verifyRequestUser(req);
+  if (!authUser) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const userId = authUser.id;
+
   if (!prompt2botSecret()) {
     return NextResponse.json(
       { error: "PROMPT2BOT_SECRET not configured" },
@@ -20,10 +27,10 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { contractId, prompt, userId } = await req.json();
-  if (!contractId || !prompt || !userId) {
+  const { contractId, prompt } = await req.json();
+  if (!contractId || !prompt) {
     return NextResponse.json(
-      { error: "contractId, prompt and userId are required" },
+      { error: "contractId and prompt are required" },
       { status: 400 },
     );
   }

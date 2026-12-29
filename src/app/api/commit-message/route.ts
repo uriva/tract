@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { geminiGenText, injectGeminiToken } from "@uriv/chaff";
+import { verifyRequestUser } from "../../../lib/tract-agent/config";
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 
@@ -31,6 +32,11 @@ Commit message:`;
 }
 
 export async function POST(req: NextRequest) {
+  const authUser = await verifyRequestUser(req);
+  if (!authUser || !authUser.email) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   if (!GEMINI_API_KEY) {
     return NextResponse.json(
       { error: "GEMINI_API_KEY not configured" },

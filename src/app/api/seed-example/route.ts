@@ -1,15 +1,5 @@
-import { init, id as genId } from "@instantdb/admin";
-import schema from "../../../../instant.schema";
-
-const APP_ID = process.env.NEXT_PUBLIC_INSTANT_APP_ID?.trim()!;
-const ADMIN_TOKEN = process.env.INSTANT_ADMIN_TOKEN?.trim()!;
-
-const adminDb = init({
-  appId: APP_ID,
-  adminToken: ADMIN_TOKEN,
-  schema,
-  apiURI: "https://api.instantdb.uriv.me",
-});
+import { id as genId } from "@instantdb/admin";
+import { adminDb, verifyRequestUser } from "@/lib/tract-agent/config";
 
 // Example contract content at each stage of negotiation
 const INITIAL_CONTENT = `# Freelance Design Agreement
@@ -133,11 +123,12 @@ Either party may terminate this agreement with **7 days** written notice. If ter
 `;
 
 export async function POST(req: Request) {
-  const { userId, email } = await req.json();
-
-  if (!userId) {
-    return Response.json({ error: "Missing userId" }, { status: 400 });
+  const authUser = await verifyRequestUser(req);
+  if (!authUser) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const userId = authUser.id;
+  const email = authUser.email ?? "";
 
   // Check if user already has an example contract (by checking participants)
   const existing = await adminDb.query({

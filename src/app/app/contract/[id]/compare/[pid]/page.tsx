@@ -69,7 +69,10 @@ function CompareView({
 
       const res = await fetch("/api/comment-reply", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(user?.refresh_token ? { Authorization: `Bearer ${user.refresh_token}` } : {}),
+        },
         body: JSON.stringify({
           issueId,
           issueTitle,
@@ -77,7 +80,6 @@ function CompareView({
           contractContent: theirHead?.content ?? myHead?.content ?? "",
           comments: fullComments,
           viewingCommitId: theirHead?.id ?? myHead?.id,
-          userId: user?.id,
         }),
       });
       if (!res.ok) {

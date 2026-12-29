@@ -1,20 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { init } from "@instantdb/admin";
 import { geminiGenText, injectGeminiToken } from "@uriv/chaff";
-import schema from "../../../../instant.schema";
+import { adminDb, verifyRequestUser } from "@/lib/tract-agent/config";
 
-const APP_ID = process.env.NEXT_PUBLIC_INSTANT_APP_ID?.trim()!;
-const ADMIN_TOKEN = process.env.INSTANT_ADMIN_TOKEN?.trim()!;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 
-const adminDb = init({
-  appId: APP_ID,
-  adminToken: ADMIN_TOKEN,
-  schema,
-  apiURI: "https://api.instantdb.uriv.me",
-});
-
 export async function POST(req: NextRequest) {
+  const authUser = await verifyRequestUser(req);
+  if (!authUser) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   if (!GEMINI_API_KEY) {
     return NextResponse.json(
       { error: "GEMINI_API_KEY not configured" },
@@ -47,6 +42,9 @@ export async function POST(req: NextRequest) {
   // Build context for LLM
   const commits = contract.commits ?? [];
   const participants = contract.participants ?? [];
+  if (!participants.some((p: any) => p.user?.id === authUser.id)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
 
   // For each participant, walk their ancestry to describe their version
   const commitMap = new Map(commits.map((c: any) => [c.id, c]));

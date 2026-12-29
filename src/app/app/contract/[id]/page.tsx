@@ -183,9 +183,12 @@ function ContractEditor({ contractId }: { contractId: string }) {
         }
       ];
 
-       const res = await fetch("/api/comment-reply", {
+      const res = await fetch("/api/comment-reply", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(user?.refresh_token ? { Authorization: `Bearer ${user.refresh_token}` } : {}),
+        },
         body: JSON.stringify({
           issueId,
           issueTitle,
@@ -193,7 +196,6 @@ function ContractEditor({ contractId }: { contractId: string }) {
           contractContent: activeCommit?.content ?? "",
           comments: fullComments,
           viewingCommitId: activeCommitId,
-          userId: user?.id,
         }),
       });
       if (!res.ok) {
@@ -535,13 +537,16 @@ function ContractEditor({ contractId }: { contractId: string }) {
   }, [selectedIssueId, selectedIssueCommentCount, selectedIssueTyping]);
 
   async function handleSquashCommits(tipCommitId: string) {
-    if (!user) return;
+    if (!user?.refresh_token) return;
     setSquashing(true);
     try {
       const res = await fetch("/api/squash-commits", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tipCommitId, userId: user.id }),
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${user.refresh_token}`,
+        },
+        body: JSON.stringify({ tipCommitId }),
       });
       if (!res.ok) {
         const data = await res.json();
@@ -560,13 +565,16 @@ function ContractEditor({ contractId }: { contractId: string }) {
   const [deletingCommitId, setDeletingCommitId] = useState<string | null>(null);
 
   async function handleDeleteCommit() {
-    if (!deletingCommitId || !user) return;
+    if (!deletingCommitId || !user?.refresh_token) return;
     setDeleting(true);
     try {
       const res = await fetch("/api/delete-commit", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ commitId: deletingCommitId, userId: user.id }),
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${user.refresh_token}`,
+        },
+        body: JSON.stringify({ commitId: deletingCommitId }),
       });
       if (!res.ok) {
         const data = await res.json();
@@ -616,13 +624,18 @@ function ContractEditor({ contractId }: { contractId: string }) {
     }
     if (commits.length > commitCountRef.current) {
       commitCountRef.current = commits.length;
-      fetch("/api/contract-summary", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contractId, force: true }),
-      }).catch(() => {});
+      if (user?.refresh_token) {
+        fetch("/api/contract-summary", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${user.refresh_token}`,
+          },
+          body: JSON.stringify({ contractId, force: true }),
+        }).catch(() => {});
+      }
     }
-  }, [commits.length, contractId]);
+  }, [commits.length, contractId, user?.refresh_token]);
 
   // Walk ancestry from active commit to root
   const versionHistory = useMemo(() => {
@@ -712,7 +725,10 @@ function ContractEditor({ contractId }: { contractId: string }) {
       try {
         const res = await fetch("/api/commit-message", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(user.refresh_token ? { Authorization: `Bearer ${user.refresh_token}` } : {}),
+          },
           body: JSON.stringify({
             oldContent: headCommit?.content ?? "",
             newContent: content,
@@ -782,18 +798,20 @@ function ContractEditor({ contractId }: { contractId: string }) {
 
   // Tract AI: background generation + commit
   async function handleTractSubmit(prompt: string) {
-    if (!myParticipant || !myHeadCommitId || !user) return;
+    if (!myParticipant || !myHeadCommitId || !user?.refresh_token) return;
 
     setTractStatus({ state: "working", prompt });
 
     try {
       const res = await fetch("/api/tract", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${user.refresh_token}`,
+        },
         body: JSON.stringify({
           contractId,
           prompt,
-          userId: user.id,
         }),
       });
 

@@ -132,7 +132,10 @@ export function DiffViewer({
 
       const res = await fetch("/api/comment-reply", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(user?.refresh_token ? { Authorization: `Bearer ${user.refresh_token}` } : {}),
+        },
         body: JSON.stringify({
           issueId,
           issueTitle,
@@ -140,7 +143,6 @@ export function DiffViewer({
           contractContent: theirContent || myContent || "",
           comments: fullComments,
           viewingCommitId: commitId,
-          userId: user?.id,
         }),
       });
       if (!res.ok) {

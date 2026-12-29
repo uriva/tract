@@ -51,6 +51,17 @@ const requirePresent = <T>(value: T | undefined | null, message: string): T => {
   return value;
 };
 
+/**
+ * Ensure a tool call can only read or mutate the contract that its prompt2bot
+ * conversation (`tract-<contractId>-(issue|dialog)-...`) was activated for.
+ */
+const assertContractScope = (meta: SignedToolMeta, targetContractId: string) => {
+  const match = meta.conversationId?.match(/^tract-(.+?)-(?:issue|dialog)-/);
+  if (!match || match[1] !== targetContractId) {
+    throw new Error("Access denied: resource does not belong to this conversation's contract");
+  }
+};
+
 // --- data shaping helpers -------------------------------------------------
 
 const shapeCommit = (c: CommitWithRefs) => ({
@@ -83,8 +94,9 @@ const getContractTool: TractTool = {
     { contractId: str("ID of the contract to inspect.") },
     ["contractId"],
   ),
-  handler: async (params) => {
+  handler: async (params, meta) => {
     const contractId = requireStr(params.contractId, "contractId is required");
+    assertContractScope(meta, contractId);
     const result = await adminDb.query({
       contracts: {
         $: { where: { id: contractId } },
@@ -150,14 +162,18 @@ const getCommitTool: TractTool = {
     { commitId: str("ID of the commit whose content to read.") },
     ["commitId"],
   ),
-  handler: async (params) => {
+  handler: async (params, meta) => {
     const commitId = requireStr(params.commitId, "commitId is required");
     const result = await adminDb.query({
-      commits: { $: { where: { id: commitId } }, author: {}, parent: {} },
+      commits: { $: { where: { id: commitId } }, author: {}, parent: {}, contract: {} },
     });
     const commit = requirePresent(
       result?.commits?.[0],
       `Commit ${commitId} not found`,
+    );
+    assertContractScope(
+      meta,
+      requirePresent(commit.contract?.id, `Commit ${commitId} has no contract`),
     );
     return { ...shapeCommit(commit), content: commit.content };
   },
@@ -180,8 +196,9 @@ const createCommitTool: TractTool = {
     },
     ["contractId", "parentCommitId", "content", "message"],
   ),
-  handler: async (params) => {
+  handler: async (params, meta) => {
     const contractId = requireStr(params.contractId, "contractId is required");
+    assertContractScope(meta, contractId);
     const parentCommitId = requireStr(
       params.parentCommitId,
       "parentCommitId is required",
@@ -232,8 +249,9 @@ const openPullRequestTool: TractTool = {
     },
     ["contractId", "sourceCommitId", "targetParticipantIds", "message"],
   ),
-  handler: async (params) => {
+  handler: async (params, meta) => {
     const contractId = requireStr(params.contractId, "contractId is required");
+    assertContractScope(meta, contractId);
     const sourceCommitId = requireStr(
       params.sourceCommitId,
       "sourceCommitId is required",
@@ -308,13 +326,17 @@ const replyInThreadTool: TractTool = {
     },
     ["issueId", "content"],
   ),
-  handler: async (params) => {
+  handler: async (params, meta) => {
     const issueId = requireStr(params.issueId, "issueId is required");
     const content = requireStr(params.content, "content is required");
     const check = await adminDb.query({
-      issues: { $: { where: { id: issueId } } },
+      issues: { $: { where: { id: issueId } }, contract: {} },
     });
-    requirePresent(check?.issues?.[0], `Issue ${issueId} not found`);
+    const issue = requirePresent(check?.issues?.[0], `Issue ${issueId} not found`);
+    assertContractScope(
+      meta,
+      requirePresent(issue.contract?.id, `Issue ${issueId} has no contract`),
+    );
 
     const commentId = genId();
     await adminDb.transact([

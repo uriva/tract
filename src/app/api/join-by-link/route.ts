@@ -1,22 +1,18 @@
-import { init, id } from "@instantdb/admin";
-import schema from "../../../../instant.schema";
-
-const APP_ID = process.env.NEXT_PUBLIC_INSTANT_APP_ID?.trim()!;
-const ADMIN_TOKEN = process.env.INSTANT_ADMIN_TOKEN?.trim()!;
-
-const adminDb = init({
-  appId: APP_ID,
-  adminToken: ADMIN_TOKEN,
-  schema,
-  apiURI: "https://api.instantdb.uriv.me",
-});
+import { id } from "@instantdb/admin";
+import { adminDb, verifyRequestUser } from "@/lib/tract-agent/config";
 
 export async function POST(req: Request) {
   try {
-    const { participantId, userId, email } = await req.json();
+    const authUser = await verifyRequestUser(req);
+    if (!authUser) {
+      return Response.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const userId = authUser.id;
+    const email = authUser.email ?? undefined;
+    const { participantId } = await req.json();
 
-    if (!participantId || !userId) {
-      return Response.json({ error: "Missing participantId or userId" }, { status: 400 });
+    if (!participantId) {
+      return Response.json({ error: "Missing participantId" }, { status: 400 });
     }
 
     // Query participant by ID using adminDb
@@ -59,8 +55,8 @@ export async function POST(req: Request) {
     const isUnlimited = participant.inviteType === "unlimited";
 
     if (alreadyParticipant) {
-      if (!isUnlimited && existingParticipant.id !== participantId) {
-        // User is already a participant. Delete the redundant invite participant record
+      if (!isUnlimited && !participant.user && existingParticipant.id !== participantId) {
+        // User is already a participant. Delete the redundant unclaimed invite participant record
         await adminDb.transact([
           adminDb.tx.participants[participantId].delete(),
         ]);

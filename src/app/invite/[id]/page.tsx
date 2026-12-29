@@ -15,22 +15,20 @@ function JoinView({ participantId }: { participantId: string }) {
   const joinedRef = useRef(false);
 
   useEffect(() => {
-    if (!user?.id || joinedRef.current) return;
+    if (!user?.id || !user.refresh_token || joinedRef.current) return;
     joinedRef.current = true;
 
-    const userId = user.id;
-    const email = user.email;
+    const refreshToken = user.refresh_token;
 
     async function joinContract() {
       try {
         const res = await fetch("/api/join-by-link", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            participantId,
-            userId,
-            email,
-          }),
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${refreshToken}`,
+          },
+          body: JSON.stringify({ participantId }),
         });
 
         if (!res.ok) {

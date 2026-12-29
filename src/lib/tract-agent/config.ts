@@ -11,6 +11,26 @@ export const adminDb = init({
   apiURI: "https://api.instantdb.uriv.me",
 });
 
+/**
+ * Verify an InstantDB user refresh token passed via `Authorization: Bearer <token>`.
+ * Returns the verified user record or null if missing/invalid.
+ */
+export const verifyRequestUser = async (
+  req: Request,
+): Promise<{ id: string; email?: string | null } | null> => {
+  const auth = req.headers.get("authorization") ?? "";
+  const match = auth.match(/^Bearer\s+(.+)$/i);
+  const token = match?.[1]?.trim();
+  if (!token) return null;
+  try {
+    const user = await adminDb.auth.verifyToken(token);
+    if (!user?.id) return null;
+    return { id: user.id, email: user.email ?? null };
+  } catch {
+    return null;
+  }
+};
+
 /** prompt2bot API gateway. All calls are POST { endpoint, payload }. */
 export const PROMPT2BOT_API = "https://api.prompt2bot.com/api";
 

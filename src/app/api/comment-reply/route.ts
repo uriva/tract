@@ -4,6 +4,7 @@ import {
   adminDb,
   issueConversationId,
   prompt2botSecret,
+  verifyRequestUser,
 } from "@/lib/tract-agent/config";
 
 /**
@@ -13,6 +14,12 @@ import {
  * contract, create a proposed commit, open a pull request, reply in the thread).
  */
 export async function POST(req: NextRequest) {
+  const authUser = await verifyRequestUser(req);
+  if (!authUser) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const userId = authUser.id;
+
   if (!prompt2botSecret()) {
     return NextResponse.json(
       { error: "PROMPT2BOT_SECRET not configured" },
@@ -20,7 +27,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { issueId, userId } = await req.json();
+  const { issueId } = await req.json();
   if (!issueId) {
     return NextResponse.json({ error: "issueId is required" }, { status: 400 });
   }
@@ -29,7 +36,7 @@ export async function POST(req: NextRequest) {
   const result = await adminDb.query({
     issues: {
       $: { where: { id: issueId } },
-      contract: {},
+      contract: { participants: { user: {} } },
       commit: {},
       creator: {},
     },
@@ -39,6 +46,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       { error: "Issue or its contract not found" },
       { status: 404 },
+    );
+  }
+  const isParticipant = (issue.contract.participants ?? []).some(
+    (p) => p.user?.id === userId,
+  );
+  if (!isParticipant) {
+    return NextResponse.json(
+      { error: "Forbidden" },
+      { status: 403 },
     );
   }
   const contractId = issue.contract.id;

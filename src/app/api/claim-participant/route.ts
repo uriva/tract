@@ -1,21 +1,14 @@
-import { init } from "@instantdb/admin";
-import schema from "../../../../instant.schema";
-
-const APP_ID = process.env.NEXT_PUBLIC_INSTANT_APP_ID?.trim()!;
-const ADMIN_TOKEN = process.env.INSTANT_ADMIN_TOKEN?.trim()!;
-
-const adminDb = init({
-  appId: APP_ID,
-  adminToken: ADMIN_TOKEN,
-  schema,
-  apiURI: "https://api.instantdb.uriv.me",
-});
+import { adminDb, verifyRequestUser } from "@/lib/tract-agent/config";
 
 export async function POST(req: Request) {
-  const { userId, email } = await req.json();
-
-  if (!userId || !email) {
-    return Response.json({ error: "Missing userId or email" }, { status: 400 });
+  const authUser = await verifyRequestUser(req);
+  if (!authUser) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const userId = authUser.id;
+  const email = authUser.email?.trim().toLowerCase();
+  if (!email) {
+    return Response.json({ claimed: 0 });
   }
 
   // Find participant records with this email that have no user link
